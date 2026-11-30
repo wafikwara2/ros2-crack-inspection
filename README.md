@@ -28,16 +28,19 @@ ros2 launch crack_inspection pipeline.launch.py image_dir:=/path/to/images model
 The model is not included. The detector expects a single-class YOLO-style ONNX export with output shape (1, 5, 8400) and a 640x640 input. Preprocessing: letterbox, RGB, scale to 0-1. Non-maximum suppression is applied in code.
 
 ## Results
-Evaluated on [N] images from [dataset names and citations], covering brick and wall surfaces. The detector was trained on pipe-surface images, so this is a cross-domain check and not a measure of accuracy.
+Evaluated on 20 images (10 from each of two brick and wall datasets: [dataset names and citations]) with synthetic changes in brightness and blur. The detector was trained on pipe-surface images, so this is a cross-domain smoke test. No ground-truth boxes were used, so "images with at least one detection" is not an accuracy measure: a detection may be in the wrong place.
 
-| Condition | Images flagged for recapture | Images with at least one detection |
-|---|---|---|
-| Clean | [ ]% | [ ]% |
-| Dark | [ ]% | [ ]% |
-| Bright | [ ]% | [ ]% |
-| Blurred | [ ]% | [ ]% |
+| Condition | Flagged for recapture | Images with ≥1 detection | Unflagged images with ≥1 detection |
+|---|---|---|---|
+| Clean | 0% | 75% | 75% |
+| Dark (brightness x0.35) | 50% | 45% | 50% |
+| Bright (x1.8 + 30) | 55% | 90% | 100% |
+| Blurred (Gaussian, sigma 3) | 100% | 55% | n/a (all flagged) |
 
-Mean CPU inference time: [ ] ms per image ([CPU model], WSL2). Quality thresholds were set by inspecting the measured blur and brightness values on these images.
+Median blur score (variance of the Laplacian at 256x256): clean 938, blurred 4.2. Median brightness: clean 131, dark 45, bright 230. Thresholds are untuned defaults: blur below 100, brightness below 40 or above 220. Mean CPU inference time was 77 to 123 ms per image ([CPU model], WSL2), including first-call warm-up.
+
+On this sample the quality check flagged every blurred copy and none of the clean images. Detection rates changed with brightness (higher on brightened images), which suggests the detector responds to contrast, so these numbers should not be read as robustness.
+
 
 ## Limitations
 - Recorded images only; no camera driver, robot or tf2 frames.
